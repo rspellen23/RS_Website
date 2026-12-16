@@ -7,8 +7,11 @@
    the tiles along the path fill in softly, and everything fades out over
    about a second. A click sends a ring of light out across the grid.
 
-   Desktop only: off for touch screens and for visitors who prefer reduced
-   motion. The animation loop stops whenever nothing is lit.
+   Touch screens: the grid lights up under a finger and stays lit while it is
+   held, the trail follows a drag or scroll, and each tap sends a smaller ring.
+
+   Off for visitors who prefer reduced motion. The animation loop stops
+   whenever nothing is lit.
    ───────────────────────────────────────────────────────────────────────────── */
 (function () {
   'use strict';
@@ -16,7 +19,7 @@
   window._rsGL = { trace: false };
 
   var mq = function (q) { return window.matchMedia && window.matchMedia(q).matches; };
-  if (mq('(prefers-reduced-motion: reduce)') || mq('(pointer: coarse)')) return;
+  if (mq('(prefers-reduced-motion: reduce)')) return;
 
   var CELL = 64;            // must match body::before background-size
   var TRAIL_SCALE = 8;      // trail buffer is 1/8 of the viewport
@@ -29,7 +32,7 @@
   var canvas = document.createElement('canvas');
   canvas.id = 'rsGridTrace';
   canvas.setAttribute('aria-hidden', 'true');
-  canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:0';
+  canvas.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;pointer-events:none;z-index:0';
   var gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
   if (!gl) return;
 
@@ -139,17 +142,24 @@
   }
 
   var vw = 0, vh = 0, trailA, trailB;
-  function resize() {
-    vw = innerWidth; vh = innerHeight;
+  // The canvas uses the same fixed box as the body::before grid, so measure it
+  // rather than innerWidth/innerHeight (they differ on phones while scrolling).
+  function fitCanvas() {
+    vw = canvas.clientWidth || innerWidth; vh = canvas.clientHeight || innerHeight;
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.max(1, Math.round(vw * dpr));
     canvas.height = Math.max(1, Math.round(vh * dpr));
+  }
+  function resize() {
+    fitCanvas();
+    lastW = vw;
     var tw = Math.max(1, Math.ceil(vw / TRAIL_SCALE)), th = Math.max(1, Math.ceil(vh / TRAIL_SCALE));
     if (trailA) { gl.deleteTexture(trailA.tex); gl.deleteTexture(trailB.tex); gl.deleteFramebuffer(trailA.fb); gl.deleteFramebuffer(trailB.fb); }
     trailA = target(tw, th); trailB = target(tw, th);
   }
 
-  var cur = null, prev = null, moved = false, ripples = [], lastActive = 0, running = false, last = 0;
+  var cur = null, prev = null, moved = false, touching = false, ripples = [], lastActive = 0, running = false, last = 0;
+  var HOLD = 2.6;           // how fast a held finger lights its spot (per second)
 
   function frame(now) {
     var dt = Math.min((now - last) / 1000, 0.05);
@@ -170,6 +180,7 @@
       var dist = Math.hypot(b[0] - a[0], b[1] - a[1]);
       amt = Math.min(dist / 30, 1) * 0.55;
     }
+    if (touching && cur) amt = Math.max(amt, HOLD * dt); // a resting finger keeps its spot lit
     gl.uniform2f(PT.u.uA, a ? a[0] : -1e4, a ? a[1] : -1e4);
     gl.uniform2f(PT.u.uB, b ? b[0] : -1e4, b ? b[1] : -1e4);
     gl.uniform1f(PT.u.uAmt, amt);
@@ -182,7 +193,7 @@
     ripples = ripples.filter(function (r) { r.age += dt; return r.age < RIPPLE_LIFE; });
     ripples.slice(-4).forEach(function (r, i) {
       var k = 1 - r.age / RIPPLE_LIFE;
-      rip[i * 4] = r.x; rip[i * 4 + 1] = r.y; rip[i * 4 + 2] = r.age * RIPPLE_SPEED; rip[i * 4 + 3] = k * k * 0.9;
+      rip[i * 4] = r.x; rip[i * 4 + 1] = r.y; rip[i * 4 + 2] = r.age * RIPPLE_SPEED; rip[i * 4 + 3] = k * k * (r.strength || 0.9);
     });
 
     // 3. Draw the lit grid.
@@ -198,7 +209,7 @@
     gl.uniform4fv(PD.u.uRip, rip);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-    if (ripples.length) lastActive = now;
+    if (ripples.length || touching) lastActive = now;
     if (now - lastActive > IDLE_MS || document.hidden) { running = false; return; }
     requestAnimationFrame(frame);
   }
@@ -222,10 +233,42 @@
     wake();
   }, { passive: true });
   document.documentElement.addEventListener('mouseleave', function () { cur = prev = null; });
-  var rt = 0;
-  window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { resize(); wake(); }, 150); });
 
-  resize();
+  // Touch: light up under the finger, trail while it drags or scrolls the
+  // page, and a softer ring on each tap. Touch events (not pointer events)
+  // because pointer events stop as soon as the browser starts scrolling.
+  function firstTouch(e) { var t = e.touches && e.touches[0]; return t ? [t.clientX, t.clientY] : null; }
+  window.addEventListener('touchstart', function (e) {
+    var p = firstTouch(e);
+    if (!p) return;
+    cur = prev = p;
+    touching = true;
+    ripples.push({ x: p[0], y: p[1], age: 0, strength: 0.6 });
+    wake();
+  }, { passive: true });
+  window.addEventListener('touchmove', function (e) {
+    var p = firstTouch(e);
+    if (!p) return;
+    cur = p;
+    moved = true;
+    wake();
+  }, { passive: true });
+  function touchEnd(e) { if (!e.touches || !e.touches.length) { touching = false; cur = prev = null; } }
+  window.addEventListener('touchend', touchEnd, { passive: true });
+  window.addEventListener('touchcancel', touchEnd, { passive: true });
+
+  // Phone address bars change the height while scrolling: just follow it.
+  // Only a width change (rotation, window resize) rebuilds the trail.
+  var rt = 0, lastW = 0;
+  window.addEventListener('resize', function () {
+    clearTimeout(rt);
+    rt = setTimeout(function () {
+      if (canvas.clientWidth !== lastW) resize(); else fitCanvas();
+      wake();
+    }, 150);
+  });
+
   document.body.insertBefore(canvas, document.body.firstChild);
+  resize();
   window._rsGL.trace = true;
 })();
