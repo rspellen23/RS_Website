@@ -710,6 +710,14 @@ footer {
 [data-theme="light"] .footer-col a:hover { color:#0269ed; }
 @media(max-width:780px){.footer-inner{grid-template-columns:1fr 1fr !important;gap:36px;}.footer-brand{grid-column:1/-1;margin-bottom:8px;}}
 @media(max-width:480px){.footer-inner{grid-template-columns:1fr !important;}}
+
+/* ─── Audio Player: playlist skip buttons (logic in js/player.js) ─── */
+.ap-controls { gap:8px; }
+.ap-skip-btn { flex-shrink:0; width:26px; height:26px; padding:0; border-radius:50%; border:1px solid var(--border); background:transparent; color:var(--muted); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:color .2s,border-color .2s,transform .15s; }
+.ap-skip-btn:hover { color:var(--text); border-color:var(--border-hi); transform:scale(1.08); }
+.ap-skip-btn svg { width:11px; height:11px; }
+.audio-player { min-width:272px; }
+.audio-player.is-min { min-width:0; }
 </style>
 </head>
 <body>
@@ -1312,7 +1320,7 @@ footer {
     <div class="footer-brand">
       <span class="footer-name">Raymond Spellen</span>
       <span class="footer-tagline">AI Learning Experience Designer</span>
-      <span class="footer-copy">&copy; 2026 &mdash; Made in ATL</span>
+      <span class="footer-copy">&copy; 2026 &middot; Made in ATL</span>
     </div>
     <div class="footer-col">
       <span class="footer-col-label">Pages</span>
@@ -1426,7 +1434,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
 
 <div class="audio-player" id="audioPlayer">
-  <audio id="audioEl" src="audio/me+you-peace.mp3" preload="auto"></audio>
+  <audio id="audioEl" preload="auto"></audio>
   <div class="ap-header">
     <div class="ap-icon">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1434,16 +1442,22 @@ document.addEventListener("DOMContentLoaded", function() {
       </svg>
     </div>
     <div class="ap-track">
-      <span class="ap-title">me + you &#8212; peace</span>
-      <span class="ap-label">Now Playing</span>
+      <span class="ap-title">Me + You = Peace</span>
+      <span class="ap-label">B Noize &middot; Now Playing</span>
     </div>
     <button class="ap-min-btn" id="apMinBtn" aria-label="Minimize player">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 9 12 15 6 9"/></svg>
     </button>
   </div>
   <div class="ap-controls">
+    <button class="ap-skip-btn" id="apPrevBtn" aria-label="Previous song">
+      <svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="5" width="2.6" height="14" rx="1"/><polygon points="20,5 8.5,12 20,19"/></svg>
+    </button>
     <button class="ap-play-btn" id="apPlayBtn" aria-label="Play">
       <svg id="apPlayIcon" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
+    </button>
+    <button class="ap-skip-btn" id="apNextBtn" aria-label="Next song">
+      <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="4,5 15.5,12 4,19"/><rect x="17.4" y="5" width="2.6" height="14" rx="1"/></svg>
     </button>
     <div class="ap-progress-wrap" id="apProgressWrap" role="slider" aria-label="Seek">
       <div class="ap-progress-bar" id="apBar"></div>
@@ -1451,39 +1465,10 @@ document.addEventListener("DOMContentLoaded", function() {
     <span class="ap-time" id="apTime">0:00</span>
   </div>
 </div>
-<script>
-(function(){
-  var audio=document.getElementById('audioEl'),playBtn=document.getElementById('apPlayBtn'),icon=document.getElementById('apPlayIcon'),bar=document.getElementById('apBar'),timeEl=document.getElementById('apTime'),wrap=document.getElementById('apProgressWrap');
-  var DUCK=0.12,normalVol=1;
-  var PP='<polygon points="5,3 19,12 5,21"/>',PA='<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
-  function fmt(s){var m=Math.floor(s/60),sec=Math.floor(s%60);return m+':'+(sec<10?'0':'')+sec;}
-  function save(){try{localStorage.setItem('rs-audio',JSON.stringify({playing:!audio.paused,time:audio.currentTime,vol:normalVol}));}catch(e){}}
-  var st={};
-  try{
-    var _nav=(performance.getEntriesByType&&performance.getEntriesByType('navigation'))||[];
-    if(_nav[0]&&_nav[0].type==='reload'){localStorage.removeItem('rs-audio');}
-    else{st=JSON.parse(localStorage.getItem('rs-audio')||'{}');}
-  }catch(e){}
-  normalVol=st.vol!==undefined?st.vol:1;
-  audio.volume=normalVol;
-  audio.addEventListener('canplay',function(){if(st.time)audio.currentTime=st.time;if(st.playing)audio.play().catch(function(){});},{once:true});
-  playBtn.addEventListener('click',function(){if(audio.paused)audio.play();else audio.pause();});
-  audio.addEventListener('play',function(){icon.innerHTML=PA;playBtn.setAttribute('aria-label','Pause');save();});
-  audio.addEventListener('pause',function(){icon.innerHTML=PP;playBtn.setAttribute('aria-label','Play');save();});
-  audio.addEventListener('ended',function(){icon.innerHTML=PP;bar.style.width='0%';timeEl.textContent='0:00';save();});
-  audio.addEventListener('timeupdate',function(){if(!audio.duration)return;bar.style.width=(audio.currentTime/audio.duration*100)+'%';timeEl.textContent=fmt(audio.currentTime);save();});
-  wrap.addEventListener('click',function(e){if(!audio.duration)return;var r=wrap.getBoundingClientRect();audio.currentTime=((e.clientX-r.left)/r.width)*audio.duration;});
-  window.addEventListener('beforeunload',save);
-  function attachDuck(frs){frs.forEach(function(fr){fr.dataset.duck='1';var p=new Vimeo.Player(fr);p.on('play',function(){if(!audio.paused){normalVol=audio.volume>DUCK?audio.volume:normalVol;audio.volume=DUCK;}});p.on('pause',function(){audio.volume=normalVol;});p.on('ended',function(){audio.volume=normalVol;});});}
-  function initDuck(){var frs=document.querySelectorAll('iframe[src*="vimeo"]:not([data-duck])');if(!frs.length)return;if(typeof Vimeo!=='undefined'){attachDuck(frs);}else{var s=document.createElement('script');s.src='https://player.vimeo.com/api/player.js';s.onload=function(){attachDuck(document.querySelectorAll('iframe[src*="vimeo"]:not([data-duck])'));};document.head.appendChild(s);}}
-  window._rsAP={initDuck:initDuck};
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initDuck);else initDuck();
-  var minBtn=document.getElementById('apMinBtn'),ap=document.getElementById('audioPlayer');
-  if(localStorage.getItem('rs-audio-min')==='1')ap.classList.add('is-min');
-  minBtn.addEventListener('click',function(e){e.stopPropagation();var m=ap.classList.toggle('is-min');if(m)localStorage.setItem('rs-audio-min','1');else localStorage.removeItem('rs-audio-min');});
-})();
-</script>
+<script src="js/player.js"></script>
 
 <script src="js/router.js"></script>
+<script src="js/guide.js"></script>
+<script src="js/webgl.js"></script>
 </body>
 </html>

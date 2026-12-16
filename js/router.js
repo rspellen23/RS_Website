@@ -35,7 +35,7 @@
   }
 
   function navigate(url, isPop) {
-    getHTML(url)
+    return getHTML(url)
       .then(function(html) {
         var doc = new DOMParser().parseFromString(html, 'text/html');
 
@@ -331,6 +331,21 @@
     e.preventDefault();
     navigate(url, false);
   });
+
+  // Programmatic navigation (used by the site guide in js/guide.js).
+  // Accepts a relative path like 'index.html#work'. Returns a Promise that
+  // resolves once the new content is in place.
+  window._rsGo = function(path) {
+    var url = new URL(path, _base).href;
+    if (url.split('#')[0] === location.href.split('#')[0]) {
+      var h = url.split('#')[1];
+      var t = h && document.getElementById(h);
+      if (t) t.scrollIntoView({ behavior: 'smooth' });
+      else if (!h) window.scrollTo({ top: 0, behavior: 'smooth' });
+      return Promise.resolve();
+    }
+    return navigate(url, false);
+  };
 
   // Back/forward navigation
   window.addEventListener('popstate', function() {
