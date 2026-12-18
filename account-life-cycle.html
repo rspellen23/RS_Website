@@ -514,6 +514,11 @@ main { padding-bottom:120px; }
 .ap-skip-btn svg { width:11px; height:11px; }
 .audio-player { min-width:272px; }
 .audio-player.is-min { min-width:0; }
+/* Phones: player sits in the same bottom row as the Site Guide button (left), minimized by default; when opened it rises above that row so the two never overlap. */
+@media (max-width:600px) {
+  .audio-player { right:16px; bottom:16px; min-width:0; max-width:calc(100vw - 32px); box-sizing:border-box; }
+  .audio-player:not(.is-min) { left:16px; bottom:80px; }
+}
 </style>
 </head>
 <body>

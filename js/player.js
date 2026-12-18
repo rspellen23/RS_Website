@@ -100,8 +100,16 @@
   };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initDuck);else initDuck();
 
-  // Minimize toggle.
+  // Minimize toggle. On phones the player always starts minimized (so it
+  // shares the bottom row with the Site Guide button), and opening it there
+  // isn't remembered, so the desktop preference is left alone.
   var minBtn=document.getElementById('apMinBtn');
-  if(localStorage.getItem('rs-audio-min')==='1')ap.classList.add('is-min');
-  minBtn.addEventListener('click',function(e){e.stopPropagation();var m=ap.classList.toggle('is-min');if(m)localStorage.setItem('rs-audio-min','1');else localStorage.removeItem('rs-audio-min');});
+  var phone=window.matchMedia&&window.matchMedia('(max-width:600px)');
+  if((phone&&phone.matches)||localStorage.getItem('rs-audio-min')==='1')ap.classList.add('is-min');
+  minBtn.addEventListener('click',function(e){
+    e.stopPropagation();
+    var m=ap.classList.toggle('is-min');
+    if(phone&&phone.matches)return;
+    if(m)localStorage.setItem('rs-audio-min','1');else localStorage.removeItem('rs-audio-min');
+  });
 })();
