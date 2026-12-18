@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="footer.css" />
 
 <script>(function(){var s=localStorage.getItem("rs-theme");if(s)document.documentElement.dataset.theme=s;})();</script>
+<script>/* Grid transition hand-off: hold a grid cover from the first paint until js/transition.js takes over, so the new page never flashes. */(function(){try{if(!sessionStorage.getItem("rs-tx-reveal")||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))return;}catch(e){return;}var d=document.documentElement;d.classList.add("rs-tx-hold");var st=document.createElement("style");st.id="rsTxHold";st.textContent="html.rs-tx-hold{background:linear-gradient(#141b46 1px,transparent 1px) 0 0/64px 64px,linear-gradient(90deg,#141b46 1px,transparent 1px) 0 0/64px 64px #07090f!important}html.rs-tx-hold[data-theme=light]{background:linear-gradient(#bccefa 1px,transparent 1px) 0 0/64px 64px,linear-gradient(90deg,#bccefa 1px,transparent 1px) 0 0/64px 64px #f1f4ff!important}html.rs-tx-hold body{visibility:hidden!important}";document.head.appendChild(st);function off(){if(!window._rsTransition)d.classList.remove("rs-tx-hold");}document.addEventListener("DOMContentLoaded",off);setTimeout(function(){d.classList.remove("rs-tx-hold");},4000);})();</script>
 
 <style>
 /* ─── Tokens ─── */
@@ -1525,12 +1526,30 @@ function toggleTheme() {
 })();
 
 /* ─── Intro Loader ─── */
+/* Plays once per visit: on the first page load of the browser session, or
+   when the homepage is refreshed. js/router.js marks 'rs-intro-seen' on every
+   page, so coming back to the homepage later skips straight to the hero. */
+const _introFirst = (() => {
+  try {
+    const nav = (performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {};
+    return !sessionStorage.getItem("rs-intro-seen") || nav.type === "reload";
+  } catch (e) { return true; }
+})();
+if (!_introFirst) {
+  const _l = document.getElementById("loader");
+  if (_l) _l.style.display = "none"; // hide before first paint, no flash
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   window._rsLoaderShown = true; // tells router to skip loader on SPA back-nav
   const loader   = document.getElementById("loader");
   const introPaths = [...document.querySelectorAll(".intro-logo .cls-1")];
   const sigPaths   = [...document.querySelectorAll(".signature-mark .cls-1")];
 
+  if (!_introFirst) {
+    loader.style.display = "none";
+    revealHero();
+  } else {
   introPaths.forEach(el => { el.style.opacity = 0; });
   sigPaths.forEach(el => { el.style.opacity = 0; });
 
@@ -1553,6 +1572,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     revealHero();
   }, 3200);
+  }
 
   /* ─── Hero reveal ─── */
   function revealHero() {
@@ -1679,5 +1699,6 @@ document.addEventListener("DOMContentLoaded", () => {
 <script src="js/router.js"></script>
 <script src="js/guide.js"></script>
 <script src="js/webgl.js"></script>
+<script src="js/transition.js"></script>
 </body>
 </html>

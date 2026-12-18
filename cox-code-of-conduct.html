@@ -9,6 +9,7 @@
 <script>
 (function(){var s=localStorage.getItem("rs-theme");if(s)document.documentElement.dataset.theme=s;})();
 </script>
+<script>/* Grid transition hand-off: hold a grid cover from the first paint until js/transition.js takes over, so the new page never flashes. */(function(){try{if(!sessionStorage.getItem("rs-tx-reveal")||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))return;}catch(e){return;}var d=document.documentElement;d.classList.add("rs-tx-hold");var st=document.createElement("style");st.id="rsTxHold";st.textContent="html.rs-tx-hold{background:linear-gradient(#141b46 1px,transparent 1px) 0 0/64px 64px,linear-gradient(90deg,#141b46 1px,transparent 1px) 0 0/64px 64px #07090f!important}html.rs-tx-hold[data-theme=light]{background:linear-gradient(#bccefa 1px,transparent 1px) 0 0/64px 64px,linear-gradient(90deg,#bccefa 1px,transparent 1px) 0 0/64px 64px #f1f4ff!important}html.rs-tx-hold body{visibility:hidden!important}";document.head.appendChild(st);function off(){if(!window._rsTransition)d.classList.remove("rs-tx-hold");}document.addEventListener("DOMContentLoaded",off);setTimeout(function(){d.classList.remove("rs-tx-hold");},4000);})();</script>
 
 <style>
 :root {
@@ -705,5 +706,6 @@ document.addEventListener("DOMContentLoaded", function() {
 <script src="js/router.js"></script>
 <script src="js/guide.js"></script>
 <script src="js/webgl.js"></script>
+<script src="js/transition.js"></script>
 </body>
 </html>
