@@ -710,10 +710,33 @@ footer {
 .ap-skip-btn svg { width:11px; height:11px; }
 .audio-player { min-width:272px; }
 .audio-player.is-min { min-width:0; }
-/* Phones: player sits in the same bottom row as the Site Guide button (left), minimized by default; when opened it rises above that row so the two never overlap. */
+/* Phones: player sits in the same bottom row as the Site Guide button (left), minimized by default. Opened, it keeps its normal size; on very narrow phones it rises above that row so the two never overlap. */
 @media (max-width:600px) {
-  .audio-player { right:16px; bottom:16px; min-width:0; max-width:calc(100vw - 32px); box-sizing:border-box; }
-  .audio-player:not(.is-min) { left:16px; bottom:80px; }
+  .audio-player { right:16px; bottom:16px; max-width:calc(100vw - 32px); box-sizing:border-box; }
+}
+@media (max-width:379px) {
+  .audio-player:not(.is-min) { bottom:80px; }
+}
+/* Phones: keep the case hero inside the screen. The hero column used to grow to fit its widest
+   content (the 4-cell meta row, the side panel), which made the page wider than the phone. */
+@media (max-width:900px) {
+  .case-hero { grid-template-columns:minmax(0,1fr); }
+  .case-hero > * { min-width:0; }
+}
+@media (max-width:600px) {
+  .meta-row { display:grid; grid-template-columns:1fr 1fr; }
+  .meta-cell { min-width:0; border-right:none; }
+  .meta-cell:nth-child(odd) { border-right:1px solid var(--border); }
+  .meta-cell:nth-child(-n+2) { border-bottom:1px solid var(--border); }
+  .hero-panel { padding:26px 20px; }
+  .panel-stat { padding:12px 4px; }
+  .panel-stat-num { font-size:26px; }
+  .case-subtitle { overflow-wrap:break-word; }
+}
+@media (max-width:380px) {
+  .nav-right { gap:12px; }
+  .theme-btn { padding:7px 10px; }
+  .theme-btn .toggle-label { display:none; }
 }
 </style>
 </head>
